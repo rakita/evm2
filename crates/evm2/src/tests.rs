@@ -814,10 +814,14 @@ impl crate::evm::handler::TxHandlerHooks<BaseEvmTypes> for IntrinsicAuthorizatio
 }
 
 #[rstest::rstest]
+#[case(op::STOP, InstrStop::Stop)]
+#[case(op::REVERT, InstrStop::Revert)]
+#[case(op::INVALID, InstrStop::InvalidFEOpcode)]
 fn intrinsic_authorization_policy_preserves_charges_and_delegations(
     #[values(SpecId::PRAGUE, SpecId::AMSTERDAM)] spec: SpecId,
     #[values(0, 1)] authority_nonce: u64,
-    #[values(op::STOP, op::REVERT, op::INVALID)] exit: u8,
+    #[case] exit: u8,
+    #[case] expected_stop: InstrStop,
 ) {
     let caller = Address::repeat_byte(0xbb);
     let recipient = Address::repeat_byte(0xaa);
@@ -886,6 +890,7 @@ fn intrinsic_authorization_policy_preserves_charges_and_delegations(
     );
     let result = evm.transact(&tx).unwrap().detach();
     assert_eq!(result.result.status, exit == op::STOP);
+    assert_eq!(result.result.stop, expected_stop);
     assert_eq!(result.result.state_gas_spent, 4 * 225_000);
     assert_eq!(result.result.refunded, 0);
     let authority = result.pending_state.account_info(&authority).unwrap();

@@ -149,6 +149,7 @@ fn execute_prepared_inner<T: EvmTypes, H: TxHandlerHooks<T>>(
     // first unaffordable charge — later authorities are never loaded, keeping them out of the
     // block access list. Pre-Amsterdam the pessimistic per-auth intrinsic charge is refilled
     // instead and never runs out of gas: an execution refund for each already-existing authority.
+    // The intrinsic policy keeps hook-provided costs without runtime charges or refunds.
     let (auth_oog, execution_refund) = match (
         H::eip7702_auth_gas_policy(req.host, envelope),
         req.host.feature(EvmFeatures::EIP2780),
